@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Singapore CPF Retirement & Allocation Calculator</title>
+    <!-- Tailwind CSS & Chart.js for premium UX -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased">
+
+    <div class="max-w-7xl mx-auto p-4 md:p-8">
+        <!-- Header -->
+        <header class="mb-8 border-b border-slate-200 pb-5">
+            <h1 class="text-3xl font-extrabold text-blue-900 tracking-tight">Singapore CPF Retirement Calculator</h1>
+            <p class="text-slate-500 mt-1">Interactive reference guide to estimate your long-term nest egg with personalized current account balances.</p>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Left Panel: Inputs & Immediate Monthly Allocations -->
+            <div class="lg:col-span-1 space-y-6">
+                <!-- User Profile Inputs Card -->
+                <div class="bg-white p-6 rounded-2xl shadow-xs border border-slate-100 space-y-4">
+                    <h2 class="text-xl font-bold text-slate-900 mb-2">Your Profile Details</h2>
+                    
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1">Current Age</label>
+                        <input type="number" id="currentAge" value="46" class="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-blue-500 transition-all">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1">Target Retirement Age</label>
+                        <input type="number" id="targetAge" value="65" class="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-blue-500 transition-all">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1">Monthly Base Salary (SGD)</label>
+                        <input type="number" id="monthlySalary" value="2700" class="w-full px-4 py-2.5 border border-slate-300 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-blue-500 transition-all">
+                        <p class="text-xs text-slate-400 mt-1.5">Max CPF ordinary wage contributions cap at $8,000/mth.</p>
+                    </div>
+
+                    <!-- RE-INTRODUCED: Current Balances Section for Realism -->
+                    <div class="pt-4 border-t border-slate-100 space-y-3">
+                        <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wider">Current Balances (Optional)</h3>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-500 mb-1">Ordinary Account (OA)</label>
+                            <input type="number" id="currentOA" value="0" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-hidden">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-500 mb-1">Special / Retirement Account (SA/RA)</label>
+                            <input type="number" id="currentSA" value="81000" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-hidden">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-500 mb-1">MediSave Account (MA)</label>
+                            <input type="number" id="currentMA" value="0" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:outline-hidden">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Monthly Distribution Breakdown Component -->
+                <div class="bg-white p-6 rounded-2xl shadow-xs border border-slate-100">
+                    <h3 class="text-md font-bold text-slate-900 border-b border-slate-100 pb-3 mb-4">Monthly Inflow Split Breakdown</h3>
+                    <div class="space-y-3.5" id="monthlyBreakdownUI">
+                        <!-- Dynamic Content -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Panel: Core Analytics Dashboard & Interactive Graphing -->
+            <div class="lg:col-span-2 space-y-6">
+                <!-- Top Metrics Summary Blocks -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="bg-blue-900 text-white p-5 rounded-2xl shadow-xs">
+                        <span class="text-xs font-bold uppercase tracking-wider text-blue-200">Projected Total Wealth</span>
+                        <div id="totalEst" class="text-2xl font-black mt-1">$0</div>
+                    </div>
+                    <div class="bg-emerald-50 border border-emerald-100 p-5 rounded-2xl">
+                        <span class="text-xs font-bold uppercase tracking-wider text-emerald-600">Ordinary Account (OA)</span>
+                        <div id="oaEst" class="text-xl font-bold text-emerald-900 mt-1">$0</div>
+                    </div>
+                    <div class="bg-purple-50 border border-purple-100 p-5 rounded-2xl">
+                        <span class="text-xs font-bold uppercase tracking-wider text-purple-600">Special / RA + MA</span>
+                        <div id="smraEst" class="text-xl font-bold text-purple-900 mt-1">$0</div>
+                    </div>
+                </div>
+
+                <!-- Interactive Visualization Curve -->
+                <div class="bg-white p-6 rounded-2xl shadow-xs border border-slate-100">
+                    <h3 class="font-bold text-slate-900 mb-2">Growth Projection Trajectory</h3>
+                    <div class="relative w-full h-72">
+                        <canvas id="growthChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Granular Ledger Matrix Table -->
+                <div class="bg-white rounded-2xl shadow-xs border border-slate-100 overflow-hidden">
+                    <div class="px-6 py-4 bg-slate-50 border-b border-slate-100">
+                        <h3 class="font-bold text-slate-900">Year-on-Year Growth Stream</h3>
+                    </div>
+                    <div class="overflow-x-auto max-h-[280px]">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-100 text-xs font-semibold uppercase text-slate-600 sticky top-0">
+                                    <th class="p-3 pl-6">Age</th>
+                                    <th class="p-3">Annual Inflow</th>
+                                    <th class="p-3">OA Balance</th>
+                                    <th class="p-3">SA/RA + MA Balance</th>
+                                    <th class="p-3 pr-6">Total Portfolio</th>
+                                </tr>
+                            </thead>
+                            <tbody id="projectionRows" class="text-sm divide-y divide-slate-100">
+                                <!-- Dynamic Rows -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Interactive Execution Logic -->
+    <script>
+        let globalChartInstance = null;
+
+        function getAllocationRatios(age) {
+            if (age <= 35) return { rate: 0.37, oa: 0.6217, sa: 0.1621, ma: 0.2162 };
+            if (age <= 45) return { rate: 0.37, oa: 0.5677, sa: 0.1891, ma: 0.2432 };
+            if (age <= 50) return { rate: 0.37, oa: 0.5136, sa: 0.2162, ma: 0.2702 };
+            if (age <= 55) return { rate: 0.37, oa: 0.4055, sa: 0.3108, ma: 0.2837 };
+            if (age <= 60) return { rate: 0.34, oa: 0.3530, sa: 0.3382, ma: 0.3088 };
+            if (age <= 65) return { rate: 0.25, oa: 0.1400, sa: 0.4400, ma: 0.4200 };
+            return { rate: 0.165, oa: 0.0607, sa: 0.3030, ma: 0.6363 };
+        }
+
+        function calculateCPF() {
+            let startAge = parseInt(document.getElementById('currentAge').value) || 0;
+            const targetAge = parseInt(document.getElementById('targetAge').value) || 0;
+            let salary = parseFloat(document.getElementById('monthlySalary').value) || 0;
+            
+            // Read inputs, falling back to 0 if empty
+            let oa = parseFloat(document.getElementById('currentOA').value) || 0;
+            let sa = parseFloat(document.getElementById('currentSA').value) || 0;
+            let ma = parseFloat(document.getElementById('currentMA').value) || 0;
+
+            if (salary > 8000) salary = 8000;
+
+            // Instantly render current sidebar monthly allocation metrics
+            const currentSplit = getAllocationRatios(startAge);
+            const totalMonthlyCPF = salary * currentSplit.rate;
+            document.getElementById('monthlyBreakdownUI').innerHTML = `
+                <div class="flex justify-between text-sm font-medium text-slate-600"><span>Total CPF Monthly Input:</span><span class="font-bold text-blue-900">$${Math.round(totalMonthlyCPF).toLocaleString()}</span></div>
+                <div class="pl-3 border-l-3 border-emerald-500 flex justify-between text-xs text-slate-500 mt-2"><span>Ordinary Account (OA):</span><span>$${Math.round(totalMonthlyCPF * currentSplit.oa).toLocaleString()}</span></div>
+                <div class="pl-3 border-l-3 border-purple-500 flex justify-between text-xs text-slate-500"><span>Special Account (SA):</span><span>$${Math.round(totalMonthlyCPF * currentSplit.sa).toLocaleString()}</span></div>
+                <div class="pl-3 border-l-3 border-cyan-500 flex justify-between text-xs text-slate-500"><span>MediSave Account (MA):</span><span>$${Math.round(totalMonthlyCPF * currentSplit.ma).toLocaleString()}</span></div>
+            `;
+
+            const tableBody = document.getElementById('projectionRows');
+            tableBody.innerHTML = '';
+
+            let age = startAge;
+            let labelAges = [];
+            let datasetTotal = [];
+            let datasetOA = [];
+            let datasetOther = [];
+
+            // Include Year 0 (Current Status) in the chart data stream
+            labelAges.push(`Age ${age}`);
+            datasetTotal.push(Math.round(oa + sa + ma));
+            datasetOA.push(Math.round(oa));
+            datasetOther.push(Math.round(sa + ma));
+
+            tableBody.innerHTML += `
+                <tr class="bg-blue-50/50 hover:bg-blue-50 font-medium transition-colors">
+                    <td class="p-3 pl-6 text-slate-700">${age} (Current)</td>
+                    <td class="p-3 text-slate-500">-</td>
+                    <td class="p-3 text-slate-600">$${Math.round(oa).toLocaleString()}</td>
+                    <td class="p-3 text-slate-600">$${Math.round(sa + ma).toLocaleString()}</td>
+                    <td class="p-3 pr-6 text-blue-950">$${Math.round(oa + sa + ma).toLocaleString()}</td>
+                </tr>
+            `;
+
+            while (age < targetAge) {
+                const config = getAllocationRatios(age);
+                let annualInflow = salary * 12 * config.rate;
+                
+                oa = (oa + (annualInflow * config.oa)) * 1.025;
+                sa = (sa + (annualInflow * config.sa)) * 1.04;
+                ma = (ma + (annualInflow * config.ma)) * 1.04;
+
+                let combinedSAMRA = sa + ma;
+                let grandTotal = oa + combinedSAMRA;
+                age++;
+
+                labelAges.push(`Age ${age}`);
+                datasetTotal.push(Math.round(grandTotal));
+                datasetOA.push(Math.round(oa));
+                datasetOther.push(Math.round(combinedSAMRA));
+
+                tableBody.innerHTML += `
+                    <tr class="hover:bg-slate-50 transition-colors">
+                        <td class="p-3 pl-6 font-semibold text-slate-700">${age}</td>
+                        <td class="p-3 text-slate-600">$${Math.round(annualInflow).toLocaleString()}</td>
+                        <td class="p-3 text-slate-600">$${Math.round(oa).toLocaleString()}</td>
+                        <td class="p-3 text-slate-600">$${Math.round(combinedSAMRA).toLocaleString()}</td>
+                        <td class="p-3 pr-6 font-bold text-slate-900">$${Math.round(grandTotal).toLocaleString()}</td>
+                    </tr>
+                `;
+            }
+
+            if(datasetTotal.length > 0) {
+                document.getElementById('totalEst').innerText = `$${datasetTotal[datasetTotal.length - 1].toLocaleString()}`;
+                document.getElementById('oaEst').innerText = `$${datasetOA[datasetOA.length - 1].toLocaleString()}`;
+                document.getElementById('smraEst').innerText = `$${datasetOther[datasetOther.length - 1].toLocaleString()}`;
+                renderChartInstance(labelAges, datasetTotal, datasetOA, datasetOther);
+            }
+        }
+
+        function renderChartInstance(labels, totalData, oaData, otherData) {
+            const ctx = document.getElementById('growthChart').getContext('2d');
+            
+            if (globalChartInstance) {
+                globalChartInstance.destroy();
+            }
+
+            globalChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        { label: 'Total Value', data: totalData, borderColor: '#1e3a8a', backgroundColor: '#1e3a8a', tension: 0.2, lineWidth: 3 },
+                        { label: 'OA Balance', data: oaData, borderColor: '#10b981', backgroundColor: '#10b981', tension: 0.2, borderDash: [5, 5] },
+                        { label: 'SA/RA + MA', data: otherData, borderColor: '#a855f7', backgroundColor: '#a855f7', tension: 0.2, borderDash: [5, 5] }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11 } } } },
+                    scales: {
+                        y: { ticks: { callback: value => '$' + value.toLocaleString(), font: { size: 10 } }, grid: { color: '#f1f5f9' } },
+                        x: { ticks: { font: { size: 10 } }, grid: { display: false } }
+                    }
+                }
+            });
+        }
+
+        // Add real-time interactive tracking to all elements including new balances
+        document.getElementById('currentAge').addEventListener('input', calculateCPF);
+        document.getElementById('targetAge').addEventListener('input', calculateCPF);
+        document.getElementById('monthlySalary').addEventListener('input', calculateCPF);
+        document.getElementById('currentOA').addEventListener('input', calculateCPF);
+        document.getElementById('currentSA').addEventListener('input', calculateCPF);
+        document.getElementById('currentMA').addEventListener('input', calculateCPF);
+
+        window.onload = calculateCPF;
+    </script>
+</body>
+</html>
